@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Data Viewer & Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #764ba2;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            font-weight: 600;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+
+        thead {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #653a91 100%);
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        tbody tr {
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .highlight {
+            background-color: #fff3cd;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .filter-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 0.95em;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #764ba2;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .pagination {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .pagination button {
+            padding: 8px 15px;
+            border: 1px solid #dee2e6;
+            background: white;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-info {
+            margin: 0 10px;
+            font-weight: 600;
+        }
+
+        .export-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .matching-tool {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #667eea;
+        }
+
+        .matching-tool h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .matching-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .matching-results {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .match-item {
+            padding: 10px;
+            background: white;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            table {
+                font-size: 0.85em;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 CSV Data Viewer & Analyzer</h1>
+            <p>Upload, view, search, filter, and analyze your CSV data</p>
+        </div>
+
+        <div class="controls">
+            <div class="file-input-wrapper">
+                <label for="csvFile" class="file-input-label">📁 Choose CSV File</label>
+                <input type="file" id="csvFile" accept=".csv">
+            </div>
+            <input type="text" class="search-box" id="searchBox" placeholder="Search across all columns...">
+            <div class="stats">
+                <div class="stat-item">Rows: <span id="rowCount">0</span></div>
+                <div class="stat-item">Columns: <span id="colCount">0</span></div>
+            </div>
+        </div>
+
+        <div class="filter-section" id="filterSection" style="display: none;">
+            <div class="filter-row" id="filterRow"></div>
+        </div>
+
+        <div class="table-wrapper">
+            <div id="noData" class="no-data">Upload a CSV file to get started</div>
+            <table id="dataTable" style="display: none;">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="pagination" style="display: none;">
+            <button id="prevBtn" class="btn btn-secondary">← Previous</button>
+            <span class="page-info">Page <span id="currentPage">1</span> of <span id="totalPages">1</span></span>
+            <button id="nextBtn" class="btn btn-secondary">Next →</button>
+            <select id="rowsPerPage">
+                <option value="10">10 rows</option>
+                <option value="25" selected>25 rows</option>
+                <option value="50">50 rows</option>
+                <option value="100">100 rows</option>
+            </select>
+        </div>
+
+        <div class="matching-tool">
+            <h3>🔗 Data Matching Tool</h3>
+            <div class="matching-controls">
+                <select id="matchColumn" class="filter-group select">
+                    <option value="">Select column to match...</option>
+                </select>
+                <input type="text" placeholder="Enter value to match" id="matchValue" class="search-box" style="flex: 1; min-width: 200px;">
+                <button class="btn btn-success" onclick="performMatching()">Find Matches</button>
+            </div>
+            <div class="matching-results" id="matchingResults"></div>
+        </div>
+
+        <div class="export-section">
+            <button class="btn btn-primary" onclick="exportToCSV()">📥 Export to CSV</button>
+            <button class="btn btn-primary" onclick="exportToJSON()">📥 Export to JSON</button>
+            <button class="btn btn-secondary" onclick="printTable()">🖨️ Print</button>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let currentPage = 1;
+        let rowsPerPage = 25;
+        const columnFilters = {};
+
+        // File upload handler
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    parseCSV(event.target.result);
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        function parseCSV(content) {
+            const lines = content.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            
+            allData = [];
+            for (let i = 1; i < lines.length; i++) {
+                const obj = {};
+                const currentLine = lines[i].split(',');
+                
+                // Handle quoted fields properly
+                let fieldIndex = 0;
+                let currentField = '';
+                let inQuotes = false;
+                let charIndex = 0;
+                
+                while (charIndex < lines[i].length) {
+                    const char = lines[i][charIndex];
+                    
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        obj[headers[fieldIndex]] = currentField.trim().replace(/^"|"$/g, '');
+                        currentField = '';
+                        fieldIndex++;
+                    } else {
+                        currentField += char;
+                    }
+                    charIndex++;
+                }
+                
+                if (currentField || fieldIndex < headers.length) {
+                    obj[headers[fieldIndex]] = currentField.trim().replace(/^"|"$/g, '');
+                }
+                
+                if (Object.keys(obj).length > 0) {
+                    allData.push(obj);
+                }
+            }
+
+            filteredData = [...allData];
+            updateStats();
+            populateFilters(headers);
+            renderTable();
+            setupMatchingTool(headers);
+        }
+
+        function updateStats() {
+            document.getElementById('rowCount').textContent = filteredData.length;
+            document.getElementById('colCount').textContent = Object.keys(allData[0] || {}).length;
+        }
+
+        function populateFilters(headers) {
+            const filterRow = document.getElementById('filterRow');
+            filterRow.innerHTML = '';
+
+            headers.slice(0, 5).forEach(header => {
+                const uniqueValues = [...new Set(allData.map(row => row[header]))].sort();
+                
+                const filterGroup = document.createElement('div');
+                filterGroup.className = 'filter-group';
+                
+                const label = document.createElement('label');
+                label.textContent = header;
+                
+                const select = document.createElement('select');
+                select.innerHTML = `<option value="">All</option>`;
+                uniqueValues.forEach(val => {
+                    if (val) {
+                        const option = document.createElement('option');
+                        option.value = val;
+                        option.textContent = val.substring(0, 30) + (val.length > 30 ? '...' : '');
+                        select.appendChild(option);
+                    }
+                });
+                
+                select.addEventListener('change', function() {
+                    columnFilters[header] = this.value;
+                    applyFilters();
+                });
+                
+                filterGroup.appendChild(label);
+                filterGroup.appendChild(select);
+                filterRow.appendChild(filterGroup);
+            });
+
+            document.getElementById('filterSection').style.display = 'block';
+        }
+
+        function applyFilters() {
+            filteredData = allData.filter(row => {
+                for (const [column, value] of Object.entries(columnFilters)) {
+                    if (value && row[column] !== value) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            currentPage = 1;
+            updateStats();
+            renderTable();
+        }
+
+        // Search functionality
+        document.getElementById('searchBox').addEventListener('keyup', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            filteredData = allData.filter(row => {
+                return Object.values(row).some(val => 
+                    val.toString().toLowerCase().includes(searchTerm)
+                );
+            });
+            currentPage = 1;
+            updateStats();
+            renderTable();
+        });
+
+        function renderTable() {
+            const table = document.getElementById('dataTable');
+            const noData = document.getElementById('noData');
+
+            if (allData.length === 0) {
+                table.style.display = 'none';
+                noData.style.display = 'block';
+                return;
+            }
+
+            noData.style.display = 'none';
+            table.style.display = 'table';
+
+            // Render headers
+            const headers = Object.keys(allData[0]);
+            const thead = document.getElementById('tableHead');
+            thead.innerHTML = '';
+            headers.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header;
+                th.style.cursor = 'pointer';
+                th.onclick = () => sortTable(header);
+                thead.appendChild(th);
+            });
+
+            // Render body with pagination
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = startIdx + rowsPerPage;
+            const pageData = filteredData.slice(startIdx, endIdx);
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            pageData.forEach(row => {
+                const tr = document.createElement('tr');
+                headers.forEach(header => {
+                    const td = document.createElement('td');
+                    td.textContent = row[header] || '';
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            document.getElementById('totalPages').textContent = totalPages;
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('pagination').style.display = 'flex';
+
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+        }
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+                window.scrollTo(0, 0);
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+                window.scrollTo(0, 0);
+            }
+        });
+
+        document.getElementById('rowsPerPage').addEventListener('change', function() {
+            rowsPerPage = parseInt(this.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        function sortTable(column) {
+            filteredData.sort((a, b) => {
+                let valA = a[column];
+                let valB = b[column];
+                
+                if (!isNaN(valA) && !isNaN(valB)) {
+                    return valA - valB;
+                }
+                
+                return valA.toString().localeCompare(valB.toString());
+            });
+            renderTable();
+        }
+
+        function setupMatchingTool(headers) {
+            const select = document.getElementById('matchColumn');
+            select.innerHTML = '<option value="">Select column to match...</option>';
+            headers.forEach(header => {
+                const option = document.createElement('option');
+                option.value = header;
+                option.textContent = header;
+                select.appendChild(option);
+            });
+        }
+
+        function performMatching() {
+            const column = document.getElementById('matchColumn').value;
+            const value = document.getElementById('matchValue').value.trim();
+
+            if (!column || !value) {
+                alert('Please select a column and enter a value to match');
+                return;
+            }
+
+            const matches = allData.filter(row => 
+                row[column] && row[column].toString().includes(value)
+            );
+
+            const resultsDiv = document.getElementById('matchingResults');
+            resultsDiv.style.display = 'block';
+            
+            if (matches.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align: center; color: #666;">No matches found</p>';
+                return;
+            }
+
+            const headers = Object.keys(allData[0]);
+            resultsDiv.innerHTML = `<p style="font-weight: 600; margin-bottom: 10px;">Found ${matches.length} match(es):</p>`;
+            
+            matches.slice(0, 20).forEach((row, idx) => {
+                const matchItem = document.createElement('div');
+                matchItem.className = 'match-item';
+                let content = `<strong>Match ${idx + 1}:</strong><br>`;
+                headers.forEach(header => {
+                    content += `<small><strong>${header}:</strong> ${row[header]}</small><br>`;
+                });
+                matchItem.innerHTML = content;
+                resultsDiv.appendChild(matchItem);
+            });
+
+            if (matches.length > 20) {
+                const moreDiv = document.createElement('div');
+                moreDiv.className = 'match-item';
+                moreDiv.innerHTML = `<em>... and ${matches.length - 20} more matches</em>`;
+                resultsDiv.appendChild(moreDiv);
+            }
+        }
+
+        function exportToCSV() {
+            if (allData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const headers = Object.keys(allData[0]);
+            let csv = headers.join(',') + '\n';
+            
+            filteredData.forEach(row => {
+                const values = headers.map(header => {
+                    const val = row[header] || '';
+                    return `"${val.toString().replace(/"/g, '""')}"`;
+                });
+                csv += values.join(',') + '\n';
+            });
+
+            downloadFile(csv, 'data.csv', 'text/csv');
+        }
+
+        function exportToJSON() {
+            if (allData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const json = JSON.stringify(filteredData, null, 2);
+            downloadFile(json, 'data.json', 'application/json');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function printTable() {
+            if (allData.length === 0) {
+                alert('No data to print');
+                return;
+            }
+
+            const printWindow = window.open('', '', 'height=600,width=800');
+            const headers = Object.keys(allData[0]);
+            
+            let html = '<html><head><title>CSV Data</title>';
+            html += '<style>table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ddd;padding:8px;text-align:left;}th{background:#667eea;color:white;}</style>';
+            html += '</head><body><table>';
+            
+            html += '<thead><tr>';
+            headers.forEach(h => html += `<th>${h}</th>`);
+            html += '</tr></thead><tbody>';
+            
+            filteredData.forEach(row => {
+                html += '<tr>';
+                headers.forEach(h => html += `<td>${row[h] || ''}</td>`);
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table></body></html>';
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>
